@@ -284,12 +284,12 @@ jobs:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
           payload: |
-            text: "Attempted to report a home network issue to DownDetector"
+            text: "DownDetector report: ${{ job.status == 'success' && 'succeeded' || 'failed' }}"
             blocks:
               - type: header
                 text:
                   type: plain_text
-                  text: "${{ github.workflow }} 実行結果"
+                  text: "DownDetector への報告結果"
                   emoji: true
               - type: section
                 fields:
