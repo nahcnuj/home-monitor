@@ -22,6 +22,8 @@ describe("collect-dns.ps1", () => {
   it("records job_timeout duration from the batch deadline, not per-job remaining wait", () => {
     // Jobs share one deadline; later jobs may be cut off after a short remaining
     // wait even though the whole batch has already run to job_timeout_sec.
+    expect(collectPs1).toMatch(/\$jobWaitSec\s*=\s*\[Math\]::Max\(\$jobTimeoutSec, \$timeoutSec\)/);
+    expect(collectPs1).toMatch(/-TimeoutSec \$jobWaitSec/);
     expect(collectPs1).toMatch(/\$batchSw\s*=\s*\[System\.Diagnostics\.Stopwatch\]::StartNew\(\)/);
     expect(collectPs1).toMatch(
       /\[Math\]::Max\(\$TimeoutSec \* 1000, \[int\]\$batchSw\.ElapsedMilliseconds\)/,
