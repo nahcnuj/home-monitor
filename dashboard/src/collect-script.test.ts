@@ -19,14 +19,20 @@ describe("collect-dns.ps1", () => {
     expect(collectPs1).toMatch(/InvocationName -eq '\.'/);
   });
 
-  it("records job_timeout duration from the batch deadline, not per-job remaining wait", () => {
+  it("records job_timeout duration from batch elapsed time, not per-job remaining wait", () => {
     // Jobs share one deadline; later jobs may be cut off after a short remaining
-    // wait even though the whole batch has already run to job_timeout_sec.
-    expect(collectPs1).toMatch(/\$jobWaitSec\s*=\s*\[Math\]::Max\(\$jobTimeoutSec, \$timeoutSec\)/);
-    expect(collectPs1).toMatch(/-TimeoutSec \$jobWaitSec/);
+    // wait even though they already ran until job_timeout_sec.
     expect(collectPs1).toMatch(/\$batchSw\s*=\s*\[System\.Diagnostics\.Stopwatch\]::StartNew\(\)/);
+    expect(collectPs1).toMatch(/\$latencyMs\s*=\s*\[int\]\$batchSw\.ElapsedMilliseconds/);
+    expect(collectPs1).not.toMatch(/-WallClock\s+\$batchSw/);
+    expect(collectPs1).not.toMatch(/\$latencyMs\s*=\s*\[Math\]::Max/);
+  });
+
+  it("rounds up remaining Wait-Job timeout so jobs are not cut off before the deadline", () => {
+    // Wait-Job -Timeout takes [int] and rounds to nearest (0.4s -> 0 would cut early).
     expect(collectPs1).toMatch(
-      /\[Math\]::Max\(\$TimeoutSec \* 1000, \[int\]\$batchSw\.ElapsedMilliseconds\)/,
+      /\$waitTimeoutSec\s*=\s*if\s*\(\$remaining\s*-gt\s*0\)\s*\{\s*\[int\]\[Math\]::Ceiling\(\$remaining\)\s*\}\s*else\s*\{\s*0\s*\}/,
     );
+    expect(collectPs1).toMatch(/Wait-Job\s+-Job\s+\$entry\.Job\s+-Timeout\s+\$waitTimeoutSec/);
   });
 });

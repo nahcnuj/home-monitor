@@ -111,25 +111,26 @@ function Wait-DnsLookupJobs {
     )
 
     $results = New-Object System.Collections.Generic.List[object]
-    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSec)
     $batchSw = [System.Diagnostics.Stopwatch]::StartNew()
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSec)
 
     foreach ($entry in ($JobEntries | Sort-Object Key)) {
         $remaining = ($deadline - [DateTime]::UtcNow).TotalSeconds
-        if ($remaining -le 0) {
-            $remaining = 0.01
-        }
+        # Wait-Job -Timeout is [int] and rounds to nearest: round up so a job is
+        # never cut off before the shared deadline (e.g. 0.4s -> 0 cuts early).
+        $waitTimeoutSec = if ($remaining -gt 0) { [int][Math]::Ceiling($remaining) } else { 0 }
 
         $waitSw = [System.Diagnostics.Stopwatch]::StartNew()
-        $completed = Wait-Job -Job $entry.Job -Timeout $remaining
+        $completed = Wait-Job -Job $entry.Job -Timeout $waitTimeoutSec
         $waitSw.Stop()
         if (-not $completed) {
             Stop-Job -Job $entry.Job -ErrorAction SilentlyContinue
             Remove-Job -Job $entry.Job -Force -ErrorAction SilentlyContinue
-            # All jobs share one batch deadline, so a job killed by the outer limit ran
-            # until that deadline, not just for this iteration's remaining wait. Report
-            # the batch duration (at least TimeoutSec) to match the job_timeout legend.
-            $latencyMs = [Math]::Max($TimeoutSec * 1000, [int]$batchSw.ElapsedMilliseconds)
+            # Measure from batch start, not this iteration's Wait-Job: later jobs
+            # share the deadline, so their remaining wait can be ~0 even though they
+            # already ran for TimeoutSec until the cutoff.
+            $latencyMs = [int]$batchSw.ElapsedMilliseconds
+            if ($latencyMs -le 0) { $latencyMs = $TimeoutSec * 1000 }
             $results.Add([PSCustomObject]@{
                 Key       = $entry.Key
                 Ts        = [long]$entry.BatchTs
