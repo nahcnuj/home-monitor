@@ -103,7 +103,7 @@ GitHub Actions（**Sync DNS Data** / **Deploy Pages** の `prepare-pages`）が 
 
 - `domains` — クエリ先ドメイン一覧
 - `lookup_timeout_sec` — `nslookup -timeout=N`（デフォルト **60 秒**）。**`-retry=0` は使わない**（Windows では即 `No response from server` になる既知の挙動）。記録 ms は nslookup 開始〜終了の壁時計
-- `job_timeout_sec` — ジョブ打ち切り（デフォルト **70 秒**）。nslookup が戻らないとき `job_timeout`
+- `job_timeout_sec` — ジョブ打ち切り上限（デフォルト **70 秒**）。nslookup が戻らないとき `job_timeout` として記録され、表示上のバー幅は計測開始から打ち切りまでの実測経過時間を使う
 - `data_cutoff_ts` — これより古いデータを除外
 - `display_hours` — ダッシュボード初回表示の時間範囲
 - `publish_interval_min` — データ送信間隔（分、タスク再登録が必要）

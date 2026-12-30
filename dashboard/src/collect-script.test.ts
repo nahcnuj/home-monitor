@@ -18,4 +18,11 @@ describe("collect-dns.ps1", () => {
   it("can be dot-sourced without running the main collection", () => {
     expect(collectPs1).toMatch(/InvocationName -eq '\.'/);
   });
+
+  it("records job_timeout duration from batch elapsed time, not per-job remaining wait", () => {
+    // Jobs share one deadline; later jobs may be cut off after a short remaining
+    // wait even though the whole batch has already run near job_timeout_sec.
+    expect(collectPs1).toMatch(/\$batchSw\s*=\s*\[System\.Diagnostics\.Stopwatch\]::StartNew\(\)/);
+    expect(collectPs1).toMatch(/Get-JobLatencyMs\s+-Payload\s+\$payload\s+-WallClock\s+\$batchSw/);
+  });
 });
