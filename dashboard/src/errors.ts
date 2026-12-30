@@ -52,7 +52,7 @@ const ERROR_DESCRIPTIONS: Record<string, string> = {
 
 export function formatErrorDescription(code: string): string | undefined {
   if (code === "job_timeout") {
-    return `設定 ${monitorConfig.job_timeout_sec}秒を上限に打ち切り（nslookup 未完了）`;
+    return `設定 ${monitorConfig.job_timeout_sec}秒で打ち切り（nslookup 未完了）`;
   }
   if (code === "dns_timeout") {
     return `nslookup が timeout=${monitorConfig.lookup_timeout_sec}秒で DNS timeout を返した`;

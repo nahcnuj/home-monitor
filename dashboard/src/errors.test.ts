@@ -23,7 +23,7 @@ describe("error codes", () => {
 
   it("describes current error codes in one line but not legacy timeout", () => {
     expect(formatErrorDescription("job_timeout")).toBe(
-      `設定 ${monitorConfig.job_timeout_sec}秒を上限に打ち切り（nslookup 未完了）`,
+      `設定 ${monitorConfig.job_timeout_sec}秒で打ち切り（nslookup 未完了）`,
     );
     expect(formatErrorDescription("dns_timeout")).toBe(
       `nslookup が timeout=${monitorConfig.lookup_timeout_sec}秒で DNS timeout を返した`,

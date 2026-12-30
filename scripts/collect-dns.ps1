@@ -125,13 +125,11 @@ function Wait-DnsLookupJobs {
         $waitSw.Stop()
         if (-not $completed) {
             Stop-Job -Job $entry.Job -ErrorAction SilentlyContinue
-            $payload = Receive-Job -Job $entry.Job -ErrorAction SilentlyContinue
             Remove-Job -Job $entry.Job -Force -ErrorAction SilentlyContinue
-            # Prefer measured wall-clock until the job was cut off; fall back to configured timeout.
-            # Use batch elapsed time (not this iteration's wait) so jobs killed by a
-            # shared deadline still report the full outer-limit duration.
-            $latencyMs = Get-JobLatencyMs -Payload $payload -WallClock $batchSw
-            if ($latencyMs -le 0) { $latencyMs = $TimeoutSec * 1000 }
+            # All jobs share one batch deadline, so a job killed by the outer limit ran
+            # until that deadline, not just for this iteration's remaining wait. Report
+            # the batch duration (at least TimeoutSec) to match the job_timeout legend.
+            $latencyMs = [Math]::Max($TimeoutSec * 1000, [int]$batchSw.ElapsedMilliseconds)
             $results.Add([PSCustomObject]@{
                 Key       = $entry.Key
                 Ts        = [long]$entry.BatchTs
